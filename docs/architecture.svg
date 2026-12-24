@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="588" viewBox="0 0 1080 588" role="img" aria-labelledby="title desc">
+  <title id="title">From a user choice to a live Next.js preview</title>
+  <desc id="desc">The React and CopilotKit workbench sends prompts and AskUser choices to Starlette. The local Pydantic AI Harness streams AG-UI events over SSE and uses tools in an E2B sandbox. SQLite stores the local conversation and run history. The sandbox holds Git checkpoints and serves the Next.js preview directly to the browser.</desc>
+  <rect width="1080" height="588" fill="#fff"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#123F39">
+    <!-- Browser, choice prompt, and the embedded app -->
+    <rect x="24" y="22" width="1032" height="142" rx="19" fill="#F4FAF8" stroke="#A5C9C0" stroke-width="2"/>
+    <path d="M414 50v86" stroke="#C1DBD4" stroke-width="2"/>
+    <g transform="translate(54 71)" stroke="#126750" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <rect width="50" height="42" rx="6"/>
+      <path d="M1 13h48M18 22l-6 5 6 5m14-10 6 5-6 5"/>
+      <path d="M8 7h.5m6 0h.5m6 0h.5"/>
+    </g>
+    <text x="125" y="88" font-size="27" font-weight="700">Browser Workbench</text>
+    <text x="125" y="120" font-size="22" fill="#42645D">React + CopilotKit</text>
+    <g transform="translate(450 66)" fill="none" stroke="#156750" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M6 0h23a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5H15l-9 7v-7a5 5 0 0 1-5-5V5a5 5 0 0 1 5-5Z"/>
+      <path d="m11 12 4 4 8-9"/>
+    </g>
+    <text x="497" y="88" font-size="25" font-weight="700">AskUser</text>
+    <text x="450" y="120" font-size="21" fill="#42645D">User selects an option</text>
+    <g transform="translate(731 40)">
+      <rect width="286" height="106" rx="9" fill="#FFF" stroke="#A5C9C0" stroke-width="2"/>
+      <path d="M0 18h286" stroke="#C6DCD6" stroke-width="1.5"/>
+      <g fill="#7FA89B"><circle cx="12" cy="9" r="2.5"/><circle cx="21" cy="9" r="2.5"/><circle cx="30" cy="9" r="2.5"/></g>
+      <rect x="11" y="28" width="264" height="68" rx="4" fill="#F9F4E8"/>
+      <g fill="#205A4A">
+        <rect x="26" y="42" width="104" height="7" rx="3.5"/>
+        <rect x="26" y="56" width="84" height="4" rx="2" opacity=".43"/>
+        <rect x="26" y="65" width="68" height="4" rx="2" opacity=".43"/>
+        <rect x="26" y="76" width="40" height="9" rx="4.5"/>
+      </g>
+      <circle cx="212" cy="62" r="29" fill="#F9D3A6"/>
+      <path d="M232 67q22-6 10 11h-16" stroke="#286A54" stroke-width="4" fill="none"/>
+      <path d="M188 62h46q0 22-19 23h-8q-19-1-19-23Z" fill="#26634E"/>
+      <ellipse cx="211" cy="62" rx="23" ry="5" fill="#FEFAED"/>
+      <ellipse cx="211" cy="63" rx="18" ry="3" fill="#A4BD75"/>
+      <path d="M210 55q-12-7-4-16m12 14q-6-4-3-9" stroke="#FFF" stroke-width="2.7" stroke-linecap="round" fill="none"/>
+    </g>
+
+    <!-- Requests travel down, events and the live preview travel up. -->
+    <g stroke-width="3.5" stroke-linecap="round">
+      <path d="M59 166v83M307 176v84" stroke="#17735F"/>
+      <path d="M795 176v84" stroke="#D3772B"/>
+    </g>
+    <path d="m50 245 9 16 9-16ZM298 181l9-16 9 16Z" fill="#17735F"/>
+    <path d="M786 181l9-16 9 16Z" fill="#D3772B"/>
+    <g font-size="21" font-weight="700" fill="#146553">
+      <text x="78" y="220">Prompts &amp; choices</text>
+      <text x="325" y="220">AG-UI over SSE</text>
+      <text x="814" y="220" fill="#A44B11">Live preview</text>
+    </g>
+
+    <!-- Local application and remote workspace -->
+    <rect x="24" y="263" width="480" height="302" rx="19" fill="#F4FAF8" stroke="#A5C9C0" stroke-width="2"/>
+    <rect x="676" y="263" width="380" height="302" rx="19" fill="#FFF9F2" stroke="#E8BA8E" stroke-width="2"/>
+    <g fill="none" stroke="#156750" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" transform="translate(56 288)">
+      <rect width="37" height="13" rx="3"/><rect y="19" width="37" height="13" rx="3"/>
+      <path d="M7 6.5h1m5 0h1M7 25.5h1m5 0h1"/>
+    </g>
+    <text x="111" y="314" font-size="28" font-weight="700">Starlette</text>
+    <text x="477" y="313" text-anchor="end" font-size="21" fill="#42645D">Local server</text>
+    <g transform="translate(710 284)" stroke="#AD5619" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path d="M18 0 36 10v20L18 40 0 30V10ZM0 10l18 10 18-10M18 20v20m-9-35 18 10"/>
+    </g>
+    <text x="766" y="314" font-size="28" font-weight="700">E2B sandbox</text>
+
+    <rect x="46" y="343" width="436" height="104" rx="13" fill="#105947"/>
+    <text x="264" y="389" text-anchor="middle" font-size="28" font-weight="700" fill="#FFF">Pydantic AI Harness</text>
+    <text x="264" y="421" text-anchor="middle" font-size="21" fill="#D6F3E9">Calls tools and requests input</text>
+    <rect x="698" y="343" width="336" height="104" rx="13" fill="#FCE8D0"/>
+    <text x="866" y="389" text-anchor="middle" font-size="28" font-weight="700" fill="#763C17">Next.js app</text>
+    <text x="866" y="421" text-anchor="middle" font-size="21" fill="#854A22">Fast Refresh</text>
+
+    <g font-size="20" font-weight="700" fill="#146553" text-anchor="middle">
+      <text x="590" y="359">Edit &amp; run</text>
+      <path d="M504 375h159M517 415h159" stroke="#17735F" stroke-width="3.3"/>
+      <path d="m659 366 16 9-16 9ZM521 406l-16 9 16 9Z"/>
+      <text x="590" y="445">Tool results</text>
+    </g>
+
+    <g transform="translate(57 484)" stroke="#156750" stroke-width="2.6" stroke-linejoin="round" fill="none">
+      <ellipse cx="18" cy="6" rx="18" ry="6"/>
+      <path d="M0 6v27a18 6 0 0 0 36 0V6M0 19a18 6 0 0 0 36 0"/>
+    </g>
+    <text x="111" y="498" font-size="24" font-weight="700">SQLite</text>
+    <text x="111" y="529" font-size="21" fill="#42645D">Local chat and run history</text>
+    <g transform="translate(710 483)" stroke="#AD5619" stroke-width="2.8" stroke-linecap="round" fill="none">
+      <circle cx="6" cy="5" r="5"/><circle cx="6" cy="37" r="5"/><circle cx="31" cy="9" r="5"/>
+      <path d="M6 10v22m25-18c0 15-25 6-25 18"/>
+    </g>
+    <text x="766" y="498" font-size="24" font-weight="700">Git checkpoints</text>
+    <text x="766" y="529" font-size="21" fill="#765439">App source history</text>
+  </g>
+</svg>

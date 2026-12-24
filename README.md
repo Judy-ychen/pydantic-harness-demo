@@ -1,62 +1,84 @@
 # Pydantic Harness Demo
 
-个人应用开发 Demo：Pydantic AI / Harness 驱动模型读写沙箱中的 Next.js 应用，AG-UI 展示对话与工具调用，Next.js Fast Refresh 更新预览。
+[中文说明](README.zh-CN.md) · [Run the checks](#run-the-checks) · [Start the workbench](#start-the-workbench) · [Architecture](#architecture)
 
-仓库包含工作台、宿主程序、开发 Skill、Next.js 茶铺示例源码及离线检查。密钥、登录凭据、聊天记录和运行数据库均不随仓库分发。
+What should a coding agent do when you ask it to “give the tea shop a new English headline”? I wanted to see what happens when it stops to ask about the tone, waits for a choice, then edits the page while I watch.
 
-## 启动
+This single-user workbench pairs **Pydantic AI Harness** with an **E2B** workspace. The chat shows questions and tool calls alongside a live **Next.js** preview.
 
-需要 Python 3.12、Node.js 22，以及自己的 E2B 兼容沙箱配置。模型沿用 Pydantic AI 的 OpenAICodexProvider，读取运行者本机已有的登录信息；仓库不提供账号或凭据。当前固定模型为 `gpt-6.1-sol`。
+![The user chooses Spring morning. The agent edits TeaStore.jsx and the preview updates to A sip of spring.](docs/walkthrough.gif)
+
+**About the 20-second walkthrough.** I used scripted model responses and a local workspace for this run. The question went through `AskUser`, a restricted tool edited the actual JSX file, and the browser showed the change through Fast Refresh. The animation uses selected frames with English labels. The full workbench uses the model and E2B setup below.
+
+## Architecture
+
+![A browser sends prompts and choices to Starlette. The agent streams events over SSE and edits files in E2B. Next.js serves the preview separately.](docs/architecture.svg)
+
+| Step | What happens | Code |
+| --- | --- | --- |
+| Ask | The React chat sends a message to Starlette. AG-UI streams tool calls and responses over server-sent events. | [Chat](chat-ui/chat.jsx) · [Server](server.py) |
+| Clarify | A deferred `AskUser` call leaves the question pending. The reply goes back to the matching tool call, so the user can make a choice before an edit. | [Interaction tests](check_interactions.py) |
+| Edit | The Coder tools work inside the sandbox. Next.js serves the app directly to an iframe and refreshes it as files change. | [Workspace](workspace.py) · [Tea shop](next-app/components/TeaStore.jsx) |
+| Review | SQLite stores conversation and execution history locally. Git checkpoints track app source in the workspace. Open the run history to inspect a diff. | [Workbench](workbench.html) · [Restart tests](check_worker_restart.py) |
+
+I keep chat history and source history separate. After an interruption, the workbench can show what it recorded and leave an uncertain tool action for review. Automatically repeating a write could apply the same change twice.
+
+## Run the checks
+
+Use **Linux or WSL**, Python 3.12, Node.js 22 with npm, Git, `sh`, and `tar`. From the repository root, install the dependencies and build the chat UI.
 
 ```sh
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 npm --prefix chat-ui ci --no-audit --no-fund
 npm --prefix chat-ui run build
-cp .env.example .env.local
+.venv/bin/python check_offline.py
 ```
 
-编辑 `.env.local`，填入控制台提供的 `E2B_API_URL`、`E2B_API_KEY` 和 `E2B_TEMPLATE_ID`。沙箱模板需要 Node.js 22、npm、Git、bash、tar、setsid、sha256sum、ripgrep 和支持 `--relative-to` 的 realpath；初始化需要 root 权限、useradd，以及 `/workspace` 和 `/data` 可写。宿主会创建受限开发用户，再运行 Agent 命令。如需网络代理，填写可选的 `SPIKE_PROXY_URL`。这些配置只供本机读取。
+The [runner](check_offline.py) creates temporary state directories and a placeholder login file for provider initialization. After installation, these checks require no model account, E2B key, or GitHub login.
+
+**5 of 5 offline suites passed** on Ubuntu under WSL with Python 3.12 and Node.js 24.18. The sample app specifies Node.js 22 for development.
+
+| Suite | What it checks |
+| --- | --- |
+| [Workspace](check_next.py) | Sandbox lifecycle with a simulated SDK, preview retries, real local Git checkpoints and source export |
+| [Interactions](check_interactions.py) | AG-UI events, deferred questions, attachment limits, and conversation history |
+| [Visual choices](check_visual.py) | Candidate previews, SQLite recovery, path validation, and rejection of cross-origin selections |
+| [Worker restart](check_worker_restart.py) | Resuming a pending question and avoiding automatic replay after a forced shutdown |
+| [Git sync](git_sync.py) | Local push receipts, retries, cancellation, and rejection of unsafe history |
+
+The suites exercise deterministic scenarios. They do not measure model quality, live sandbox availability, or production reliability.
+
+## Start the workbench
+
+For a quick look at the [sample tea shop](next-app/) on its own, use Node.js 22 and run the following from the repository root.
 
 ```sh
-sh run.sh
+npm --prefix next-app ci
+NEXT_DEV_HOST=127.0.0.1 npm --prefix next-app run dev
 ```
 
-打开 <http://127.0.0.1:7948/spike/workbench>。打开页面不会自动创建或恢复沙箱，点击工作台的连接按钮才会操作云端资源。首次连接会把 `next-app/` 的示例源码复制到新沙箱，再安装应用依赖并启动预览。
+Open [the sample app](http://127.0.0.1:3000). This mode runs only the storefront. Stop it with Ctrl+C.
 
-默认 Python 为 `.venv/bin/python`；可通过 `SPIKE_PYTHON` 指定已有环境。`SPIKE_E2B_ENV_FILE` 可指定其他私密配置文件，`SPIKE_STATE_DIR` 可指定独立运行数据目录。
+### Full agent session
 
-## 当前能力与边界
+1. Complete the dependency and chat build steps above. The server uses `OpenAICodexProvider` with your local Codex login. Check that your account can use the model configured in [server.py](server.py), currently `gpt-6.1-sol`.
+2. Copy [.env.example](.env.example) to `.env.local`. Set `E2B_API_URL`, `E2B_API_KEY`, and `E2B_TEMPLATE_ID` for your own sandbox. Keep credentials local. The launcher sources this file as shell code, so use a file you trust.
+3. Run `sh run.sh` and open the [workbench](http://127.0.0.1:7948/spike/workbench). The interface is in Chinese. Select **连接火山沙箱** (Connect) to provision a sandbox or **恢复 / 重连沙箱** (Reconnect) to resume one. The first connection copies the example app, installs its dependencies, and starts Next.js.
+4. Try *“Ask me which tone I want, then replace only the tea shop’s main headline in English.”* Open **版本与记录** (Run history) and select **查看改动** (View changes) to inspect the diff.
+5. Use **暂停沙箱** (Pause) and verify the sandbox status before leaving. Stopping the local server does not immediately stop a cloud sandbox. Your provider may charge for running resources.
 
-- 代码浏览、真实文件修改、Next.js 实时预览、AskUser 追问与回答、执行中补充及停止。
-- 本机 SQLite 保存对话和执行记录；重新打开页面可查看已经保存的消息。没有接入多用户权限、多实例 SSE 恢复或 Temporal。
-- 单条消息可附 1 个附件：PNG/JPEG/WebP 最大 4,000,000 字节，UTF-8 文本或代码文件最大 256,000 字节。没有 PDF、Office、ZIP 解析。
-- 视觉候选保存在本地 SQLite 中，可在同一工作台查看。新环境不包含历史截图或聊天记录。
-- 支持手动暂停、恢复及超时暂停。按 Ctrl+C 退出工作台不会立即停止云端沙箱。
-- 这是单人、本机工作台。默认只监听 `127.0.0.1`，没有平台登录鉴权，不要直接作为公网服务部署。云端运行会使用自己的沙箱资源。
+<details>
+<summary>Sandbox template and local configuration</summary>
 
-## Git 保存
+The template needs Node.js 22, npm, Git, Bash, `sh`, `tar`, `setsid`, `sha256sum`, ripgrep, and GNU `realpath`. Setup requires root access, `useradd`, and writable `/workspace` and `/data` directories. Commands run as a restricted development user after initialization.
 
-这个仓库的 `main` 保存工作台和内置应用源码。沙箱的自动 Git 同步默认关闭；当前源文件打包上传不需要启用它。
+Use `SPIKE_PYTHON` to choose a Python executable, `SPIKE_E2B_ENV_FILE` for another configuration file, `SPIKE_STATE_DIR` for a separate data directory, or `SPIKE_PROXY_URL` for an optional proxy.
 
-如果之后要测试自动保存，先在本机运行数据目录 `state-next/` 中创建 `git-sync-config.json`，设置 `enabled` 为 `true`、`remote` 为 `https://github.com/Judy-ychen/pydantic-harness-demo.git`、`branch` 为 `app-checkpoints`，并准备已登录且具有仓库写权限的 GitHub CLI。生成的应用源码只推到 `app-checkpoints`，与工作台 `main` 分开。换机或仓库访问者不要沿用仓库所有者的写入目标或凭据。
+</details>
 
-自动保存由宿主固定程序处理，模型不接触 GitHub 凭据。无变更不新增提交；推送失败不会被标成远端已保存。公开分支中的应用代码也会公开，启用前应确认生成内容适合公开。
+### Scope and data
 
-## 离线检查
-
-先安装 Python 依赖、构建聊天前端。以下命令为检查使用独立临时运行数据目录，避免读取正在使用的对话状态：
-
-```sh
-export SPIKE_STATE_DIR="$(mktemp -d)"
-export PYDANTIC_AI_NO_BANNER=1
-.venv/bin/python check_next.py
-.venv/bin/python check_interactions.py
-.venv/bin/python check_visual.py
-.venv/bin/python check_worker_restart.py
-.venv/bin/python git_sync.py --self-check
-```
-
-这些检查使用模拟模型、模拟云 SDK 和临时本地仓库，不会创建沙箱、调用真实模型或推送 GitHub。它们不代表真实云端和浏览器验收。
-
-`requirements.txt` 和 `python-lock.txt` 沿用 Demo 已用版本：Pydantic AI 2.54.0、Harness 0.54.0、E2B 2.48.0。两个 Node 项目各自保留 `package-lock.json`。
+- Keep the workbench on loopback. It has no multi-user authentication or cross-instance stream recovery.
+- Each message accepts a single PNG, JPEG, or WebP image up to 4,000,000 bytes, or one UTF-8 text/code file up to 256,000 bytes.
+- Automatic GitHub sync is **off by default**. Local checkpoints work independently. The optional [sync module](git_sync.py) targets the owner's public `app-checkpoints` branch. Leave it disabled for your own experiments. Source exports include Git history, so inspect them before sharing.
