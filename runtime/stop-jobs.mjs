@@ -30,4 +30,10 @@ for(const {pid,group,dir} of jobs){
  if(!isSupervisor(pid,dir))throw Error('Supervisor exited but process group remains; pause required');
  signal(group,'SIGKILL');
 }
+// Signal delivery is asynchronous. A checkpoint must wait for the last writer to exit.
+const deadline=performance.now()+2000;
+while(jobs.some(({group})=>liveGroup(group))){
+ if(performance.now()>=deadline)throw Error('Process group still running; pause required');
+ await new Promise(resolve=>setTimeout(resolve,50));
+}
 console.log(jobs.length);

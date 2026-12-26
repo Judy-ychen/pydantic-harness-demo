@@ -8,7 +8,6 @@ if [ -f "$task_config" ]; then
   . "$task_config"
   set +a
 fi
-export SPIKE_WORKSPACE=e2b
 export E2B_SANDBOX_TIMEOUT=${E2B_SANDBOX_TIMEOUT:-1800}
 task_python=${SPIKE_PYTHON:-.venv/bin/python}
 if [ ! -x "$task_python" ]; then

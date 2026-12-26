@@ -3,4 +3,4 @@ const allowedDevOrigins = (process.env.NEXT_ALLOWED_DEV_ORIGINS || "")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
-export default { allowedDevOrigins, agentRules: false };
+export default { allowedDevOrigins, agentRules: false, devIndicators: false };

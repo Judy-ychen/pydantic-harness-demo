@@ -1,0 +1,22 @@
+.picking, .picking * { cursor: crosshair !important; }
+.frame {
+  position: fixed;
+  z-index: 2147483646;
+  pointer-events: none;
+  border-radius: 6px;
+  outline: 2px solid #168268;
+  background: #29af9012;
+  box-shadow: 0 0 0 4px #fff9, 0 4px 16px #1746371a;
+}
+.hover { outline-style: dashed; background: #29af9008; }
+.frame > span {
+  position: absolute;
+  color: #fff;
+  background: #12604e;
+  border-radius: 6px 6px 1px 6px;
+  box-shadow: 0 2px 6px #0b3b3033;
+  font: 600 11px/23px system-ui, sans-serif;
+  white-space: pre;
+  letter-spacing: .04em;
+  padding: 0 9px;
+}

@@ -12,12 +12,22 @@
 <section class="history"><label for="custom"><strong>也可以组合喜欢的部分</strong></label><p>例如：“用 A 的布局，加上 B 的配色。”输入后点击作为参考的候选，保存这段回答。</p><textarea id="custom" maxlength="1000" placeholder="可选：写下自己的组合或调整"></textarea><p id="message" role="status" aria-live="polite"></p><h2>选择记录</h2><ol id="history"></ol><p class="meta" id="binding"></p></section>
 </main>
 <script>
-let latest;
+let latest, saving=false;
 const el=id=>document.getElementById(id);
-async function json(url,options){const response=await fetch(url,options);if(!response.ok)throw Error('材料或存储暂时不可用');return response.json()}
+async function json(url,options){
+  const response=await fetch(url,options);
+  const data=await response.json();
+  if(!response.ok&&!data.local_saved)throw Error(response.status===404?'找不到材料，请先运行 init 创建候选。':'材料或存储暂时不可用。');
+  return data;
+}
 async function load(){
   latest=await json('/api/manifest'+location.search);
-  el('scope').textContent=latest.candidates.flatMap(c=>[c.html,c.image]).filter(Boolean).every(a=>a.persistence==='tos-readback-confirmed')?'材料已确认远端读回；访问由宿主代理。':'当前包含本机 SQLite 材料，尚未完成全部材料的 TOS 验证。';
+  el('scope').textContent={
+    disabled:'材料和选择保存在本机 SQLite 中。',
+    unavailable:'缺少远端存储适配器，远端材料无法预览。选择仍可保存在本机。',
+    pending:'有选择已保存在本机，尚未同步。再次提交相同的选择可重试同步。',
+    synced:'选择已同步到远端。材料由宿主读取。',
+  }[latest.remote_sync];
   el('binding').textContent=latest.bound_to_model?'已关联原追问；选择结果保留，尚未发送给 Agent。':'独立材料比较，尚未绑定实际 Agent 追问。';
   el('cards').replaceChildren();
   for(const item of latest.candidates){
@@ -28,15 +38,32 @@ async function load(){
     card.append(title,desc,frame);
     if(item.image){const image=document.createElement('img');image.src=item.image.url;image.alt=item.label+' 已保存截图';card.append(image)}
     const actions=document.createElement('div');actions.className='actions';
-    const button=document.createElement('button');button.type='button';button.textContent='选择 '+item.id;button.setAttribute('aria-pressed',String(latest.choices.at(-1)?.candidate_id===item.id));button.onclick=()=>choose(item.id,button);
+    const button=document.createElement('button');button.type='button';button.textContent='选择 '+item.id;button.setAttribute('aria-pressed',String(latest.choices.at(-1)?.candidate_id===item.id));button.onclick=()=>choose(item.id);
     const link=document.createElement('a');link.href=item.html.url;link.target='_blank';link.rel='noopener';link.textContent='查看完整页面';actions.append(button,link);card.append(actions);el('cards').append(card);
   }
   el('history').replaceChildren(...latest.choices.map(choice=>{const row=document.createElement('li');row.textContent=new Date(choice.at).toLocaleString()+' · '+choice.answer_text;return row}));
 }
-async function choose(id,button){
-  button.disabled=true;
-  try{await json('/api/choose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({set_id:latest.id,candidate_id:id,custom_answer:el('custom').value})});el('custom').value='';el('message').textContent='选择已保存，三份候选仍可回看。';await load()}
-  catch(error){el('message').textContent=error.message;button.disabled=false}
+async function choose(id){
+  if(saving)return;
+  saving=true;
+  const answer=el('custom').value;
+  const message=el('message');
+  message.textContent='正在保存选择…';
+  try{
+    const record=await json('/api/choose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({set_id:latest.id,candidate_id:id,custom_answer:answer})});
+    message.textContent={
+      disabled:'选择已保存在本机。',
+      synced:'选择已保存在本机，并已同步到远端。',
+      unavailable:'选择已保存在本机。缺少存储适配器，尚未同步到远端。',
+      failed:'选择已保存在本机。远端同步失败，原样重试不会增加重复记录。',
+    }[record.remote_sync];
+    if(['disabled','synced'].includes(record.remote_sync)&&el('custom').value===answer)el('custom').value='';
+    try{await load()}catch{message.textContent+=' 刷新记录失败，请重新加载。'}
+  }catch{
+    message.textContent='未能确认保存结果，请先核对选择记录。';
+  }finally{
+    saving=false;
+  }
 }
 load().catch(error=>el('scope').textContent=error.message);
 </script>
